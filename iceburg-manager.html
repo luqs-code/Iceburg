@@ -40,7 +40,10 @@ const FFDATA=[{"id": "ff0", "name": "Sovereign Chicken'tizers", "desc": "", "ite
 /* ===== live catalogue + manager dashboard ===== */
 const SB_URL='https://gonapwsoqmsihgzobcoj.supabase.co',SB_KEY='sb_publishable_p_oI8jiFJWCauI2oquKEZg_labGt7UP';   // Supabase project URL and anon key (see supabase-setup.md)
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const CAT={rows:{}};
+const CAT={rows:{},secs:{}};
+const RESERVED=['home','visit','admin','ice-creams','cakes','frozen-foods'];
+const secList=(kind,page)=>Object.values(CAT.secs).filter(s=>s.kind===kind&&(!page||s.page===page)).sort((a,b)=>(a.created_at||'')<(b.created_at||'')?-1:1);
+const pageDefs=()=>[{key:'ice-creams',name:'Ice creams',base:true},{key:'frozen-foods',name:'Frozen foods',base:true},...secList('page').map(s=>({key:s.key,name:s.name,descr:s.descr,base:false}))];
 const priceHTML=t=>{const L=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);return L.length?'<div class="pr">'+esc(L[0])+L.slice(1).map(x=>'<small'+(/^mixed/i.test(x)?' class="mx"':'')+'>'+esc(x)+'</small>').join('')+'</div>':''};
 const baseIce=G.map(g=>({id:g[0],name:g[1],desc:g[2],wide:!!g[4],items:g[3].map(p=>({key:p[0],name:p[1],img:IMG[p[0]],price:PM[p[0]]?P[PM[p[0]]].join('\n'):'',cls:PM[p[0]]||null,sub:''}))}));
 const baseFF=FFDATA.map(g=>({...g,items:g.items.map(i=>({...i,img:IMG[i.key]}))}));
@@ -48,13 +51,37 @@ function merged(base,page,all){return base.map(g=>{const items=[];
  g.items.forEach(it=>{const r=CAT.rows[it.key]||{};if(r.hidden&&!all)return;items.push({...it,name:r.name||it.name,price:r.price!=null?r.price:it.price,sub:r.sub!=null?r.sub:it.sub,img:r.image||it.img,base:true,hidden:!!r.hidden})});
  Object.values(CAT.rows).filter(r=>r.is_new&&r.page===page&&r.grp===g.id&&(all||!r.hidden)).sort((a,b)=>(a.created_at||'')<(b.created_at||'')?-1:1).forEach(r=>items.push({key:r.key,name:r.name,price:r.price||'',sub:r.sub||'',img:r.image||IMG.logo,tags:'',base:false,hidden:!!r.hidden}));
  return{...g,items}})}
-function renderCat(){if(!document.getElementById('groups'))return;
+function groupsFor(pk){const b=pk==='ice-creams'?baseIce:pk==='frozen-foods'?baseFF:[];return[...b,...secList('group',pk).map(s=>({id:s.key,name:s.name,desc:s.descr||'',wide:false,items:[],custom:true}))]}
+const cardHTML=(p,g,ff)=>`<div class="card${ff?' ffcard':g.wide?' wide':''}"><div class="im"><img ${ff?'':'loading="lazy" '}src="${p.img}" alt="${esc(p.name)}"></div><b>${esc(p.name)}</b>${p.sub?`<small class="sub">${esc(p.sub)}</small>`:''}${priceHTML(p.price)}${p.tags||''}</div>`;
+const groupHTML=(g,ff)=>`<div class="group${g.custom?' dyn':''}" id="g-${g.id}"><h3>${esc(g.name)} <small>${esc(g.desc||'')}</small></h3><div class="grid">${g.items.map(p=>cardHTML(p,g,ff)).join('')}</div></div>`;
+function renderPages(){
+ if(typeof VW==='undefined')return;
+ const act=document.querySelector('.view.on'),aid=act&&act.id;
+ document.querySelectorAll('.view.dyn,#drawer li.dyn').forEach(e=>e.remove());
+ VW.length=4;
+ const ft=document.querySelector('footer');let last=document.querySelector('#drawer ul li:nth-child(3)');
+ pageDefs().filter(p=>!p.base).forEach(p=>{
+  VW.push(p.key);T[p.key]=p.name+' | IceBurg Boksburg';
+  const gs=merged(groupsFor(p.key),p.key).filter(g=>g.items.length);
+  const m=document.createElement('main');m.className='view dyn';m.id='v-'+p.key;
+  m.innerHTML=`<header class="ph"><div class="wrap"><div><div class="crumb"><a href="index.html">Home</a> / ${esc(p.name)}</div><h1>${esc(p.name)}</h1>${p.descr?`<p>${esc(p.descr)}</p>`:''}</div></div></header><section class="sec"><div class="wrap">${gs.length?gs.map(g=>groupHTML(g,false)).join(''):'<p class="lead">Nothing here just yet. Check back soon.</p>'}<div class="note">Looking for something not shown here? Ask in store or WhatsApp us on <a href="https://wa.me/27844232874"><b>084 423 2874</b></a>.</div></div></section>`;
+  ft.parentNode.insertBefore(m,ft);
+  const li=document.createElement('li');li.className='dyn';li.innerHTML=`<a class="dl" href="#${p.key}" data-v="${p.key}">${esc(p.name)}</a>`;last.after(li);last=li});
+ if(aid){const e=document.getElementById(aid);if(e)e.classList.add('on')}
+ const hk=decodeURIComponent(location.hash.slice(1)).split('/')[0],he=VW.includes(hk)&&document.getElementById('v-'+hk);
+ if(he&&!he.classList.contains('on'))route();
+ document.querySelectorAll('#drawer a[data-v]').forEach(l=>l.classList.toggle('on',l.dataset.v===hk))}
+function renderCat(){
+ renderPages();
+ if(!document.getElementById('groups'))return;
  const on=document.querySelector('.chip.on'),pi=on?+on.dataset.i:-1;
- const gi=merged(baseIce,'ice-creams').filter(g=>g.items.length);
- $('#groups').innerHTML=gi.map(g=>`<div class="group" id="g-${g.id}"><h3>${esc(g.name)} <small>${esc(g.desc)}</small></h3><div class="grid">${g.items.map(p=>`<div class="card${g.wide?' wide':''}"><div class="im"><img loading="lazy" src="${p.img}" alt="${esc(p.name)}"></div><b>${esc(p.name)}</b>${priceHTML(p.price)}</div>`).join('')}</div></div>`).join('');
+ const gi=merged(groupsFor('ice-creams'),'ice-creams').filter(g=>g.items.length);
+ $('#groups').innerHTML=gi.map(g=>groupHTML(g,false)).join('');
  $('#chips').innerHTML=['All',...gi.map(g=>g.name)].map((n,i)=>`<button class="chip${i?'':' on'}" data-i="${i-1}">${esc(n)}</button>`).join('');
  if(pi>=0&&pi<gi.length){const c=document.querySelector('.chip[data-i="'+pi+'"]');if(c)c.click()}
- merged(baseFF,'frozen-foods').forEach((g,i)=>{baseFF[i].el.querySelector('.grid').innerHTML=g.items.map(p=>`<div class="card ffcard"><div class="im"><img src="${p.img}" alt="${esc(p.name)}"></div><b>${esc(p.name)}</b>${p.sub?`<small class="sub">${esc(p.sub)}</small>`:''}${priceHTML(p.price)}${p.tags||''}</div>`).join('')});
+ const fg=merged(groupsFor('frozen-foods'),'frozen-foods'),fv=$('#v-frozen-foods');
+ fv.querySelectorAll('.group.dyn').forEach(e=>e.remove());
+ fg.forEach((g,i)=>{if(i<baseFF.length)baseFF[i].el.querySelector('.grid').innerHTML=g.items.map(p=>cardHTML(p,g,true)).join('');else if(g.items.length){const t=document.createElement('div');t.innerHTML=groupHTML(g,true);fv.querySelector('.wrap').insertBefore(t.firstChild,fv.querySelector('.note'))}});
 }
 /* ---- Supabase ---- */
 const AK='ib-auth';
@@ -64,14 +91,24 @@ async function refreshTok(){const a=auth();if(!a||!a.refresh_token)return false;
 async function sbf(path,o={},retry=true){const a=auth();const h={apikey:SB_KEY,'Content-Type':'application/json',...(a?{Authorization:'Bearer '+a.access_token}:{}),...(o.headers||{})};const r=await fetch(SB_URL+path,{...o,headers:h});if(r.status===401&&a&&retry&&await refreshTok())return sbf(path,o,false);return r}
 async function doLogin(email,pw){const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?'Wrong email or password.':(j.error_description||j.msg||'Could not log in.'));setAuth({access_token:j.access_token,refresh_token:j.refresh_token,email})}
 const cacheRows=()=>{try{localStorage.setItem('ib-cat',JSON.stringify(Object.values(CAT.rows)))}catch(e){}};
-async function loadRows(){if(!SB_URL)return;try{const r=await sbf('/rest/v1/items?select=*&order=created_at.asc');if(!r.ok)return;const a=await r.json();CAT.rows={};a.forEach(x=>CAT.rows[x.key]=x);cacheRows();renderCat();if(admOpen)admRender()}catch(e){}}
+const cacheSecs=()=>{try{localStorage.setItem('ib-secs',JSON.stringify(Object.values(CAT.secs)))}catch(e){}};
+async function loadRows(){if(!SB_URL)return;try{const [r,r2]=await Promise.all([sbf('/rest/v1/items?select=*&order=created_at.asc'),sbf('/rest/v1/sections?select=*&order=created_at.asc')]);
+ if(r.ok){const a=await r.json();CAT.rows={};a.forEach(x=>CAT.rows[x.key]=x);cacheRows()}
+ if(r2.ok){const a=await r2.json();CAT.secs={};a.forEach(x=>CAT.secs[x.key]=x);cacheSecs()}
+ renderCat();if(admOpen)admRender()}catch(e){}}
 const COLS=['key','page','grp','name','price','sub','image','hidden','is_new'];
 function fullRow(k,patch){const r={key:k,page:null,grp:null,name:null,price:null,sub:null,image:null,hidden:false,is_new:false,...(CAT.rows[k]||{}),...patch};const o={};COLS.forEach(c=>o[c]=r[c]);return o}
 async function upsert(rows){const r=await sbf('/rest/v1/items?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(rows)});if(!r.ok){let m='Could not save. Try again.';try{m=(await r.json()).message||m}catch(e){}throw new Error(r.status===401||r.status===403?'Your session has expired. Please log in again.':m)}(await r.json()).forEach(x=>CAT.rows[x.key]=x);cacheRows();renderCat()}
 async function delRow(k){const r=await sbf('/rest/v1/items?key=eq.'+encodeURIComponent(k),{method:'DELETE'});if(!r.ok)throw new Error('Could not remove. Try again.');delete CAT.rows[k];cacheRows();renderCat()}
-try{const c=JSON.parse(localStorage.getItem('ib-cat')||'[]');c.forEach(x=>CAT.rows[x.key]=x);if(c.length)renderCat()}catch(e){}
-loadRows();
+function catBoot(){try{JSON.parse(localStorage.getItem('ib-cat')||'[]').forEach(x=>CAT.rows[x.key]=x);JSON.parse(localStorage.getItem('ib-secs')||'[]').forEach(x=>CAT.secs[x.key]=x);if(Object.keys(CAT.rows).length||Object.keys(CAT.secs).length)renderCat()}catch(e){}loadRows()}
 /* ---- image resize ---- */
+async function upsertSec(row){const r=await sbf('/rest/v1/sections?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([row])});if(!r.ok){let m='Could not save. Try again.';try{m=(await r.json()).message||m}catch(e){}throw new Error(r.status===404||/sections/.test(m)?'The sections table is missing. Run the new SQL step in Supabase first.':r.status===401||r.status===403?'Your session has expired. Please log in again.':m)}const a=await r.json();CAT.secs[a[0].key]=a[0];cacheSecs();renderCat()}
+async function delSec(key){const s=CAT.secs[key],q=s.kind==='page'?'page':'grp',e=encodeURIComponent(key);
+ let r=await sbf('/rest/v1/items?'+q+'=eq.'+e,{method:'DELETE'});if(!r.ok)throw new Error('Could not remove. Try again.');
+ if(s.kind==='page'){r=await sbf('/rest/v1/sections?page=eq.'+e,{method:'DELETE'});if(!r.ok)throw new Error('Could not remove. Try again.')}
+ r=await sbf('/rest/v1/sections?key=eq.'+e,{method:'DELETE'});if(!r.ok)throw new Error('Could not remove. Try again.');
+ Object.keys(CAT.rows).forEach(k=>{const x=CAT.rows[k];if(x.is_new&&(s.kind==='page'?x.page===key:x.grp===key))delete CAT.rows[k]});
+ Object.keys(CAT.secs).forEach(k=>{if(k===key||(s.kind==='page'&&CAT.secs[k].page===key))delete CAT.secs[k]});cacheRows();cacheSecs();renderCat()}
 function resizeImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=700,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let d=c.toDataURL('image/webp',.82);if(d.indexOf('image/webp')<0)d=c.toDataURL('image/png');ok(d)};im.onerror=()=>no(new Error('That file is not a picture we can read.'));im.src=u})}
 /* ---- dashboard ---- */
 let admOpen=false,A={tab:'ice-creams',q:''},admEl=null;
@@ -102,6 +139,7 @@ const admCSS=`#adm{position:fixed;inset:0;z-index:200;background:var(--bg);color
 #adm .acts{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
 #adm .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}#adm .chk input{margin-top:4px}
 #adm .hint{color:var(--muted);font-size:13px;margin-top:6px}
+#adm .tab.add{border-style:dashed}#adm .tools{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 4px}#adm h3 .sm{padding:6px 12px}#adm h3 .sm+.btn{margin-left:0}
 @media(max-width:560px){#adm .row{flex-wrap:wrap}#adm .row .t{flex-basis:calc(100% - 70px)}}`;
 function openAdmin(){if(!admEl){admEl=document.createElement('div');admEl.id='adm';const s=document.createElement('style');s.textContent=admCSS;admEl.appendChild(s);const m=document.createElement('div');m.id='admbody';admEl.appendChild(m);document.body.appendChild(admEl);admEl.addEventListener('click',admClick);admEl.addEventListener('input',e=>{if(e.target.id==='aq'){A.q=e.target.value;admList()}})}
  admOpen=true;admEl.hidden=false;document.body.style.overflow='hidden';document.title='Manager | IceBurg';admRender()}
@@ -110,36 +148,56 @@ function admRender(){const b=$('#admbody');
  if(!SB_URL){b.innerHTML='<div class="ah"><b>IceBurg manager</b><a href="index.html">View site</a></div><div class="aw"><div class="login"><h1>Not connected yet</h1><p>The manager dashboard needs its database. Follow supabase-setup.md, then paste the project URL and key into the site file.</p></div></div>';return}
  if(!auth()){b.innerHTML='<div class="ah"><b>IceBurg manager</b><a href="index.html">View site</a></div><form class="login" id="alog"><h1>Manager login</h1><p>Sign in to edit prices and products.</p><label for="ae">Email</label><input type="email" id="ae" autocomplete="username" required><label for="ap">Password</label><input type="password" id="ap" autocomplete="current-password" required><div class="err" id="aerr"></div><button class="btn" style="width:100%;margin-top:8px" type="submit">Log in</button></form>';
   $('#alog').onsubmit=async e=>{e.preventDefault();const bt=e.target.querySelector('button');bt.disabled=true;$('#aerr').textContent='';try{await doLogin($('#ae').value.trim(),$('#ap').value);await loadRows();admRender()}catch(x){$('#aerr').textContent=x.message;bt.disabled=false}};return}
- b.innerHTML='<div class="ah"><b>IceBurg manager</b><a href="index.html">View site</a><button data-a="logout">Log out</button></div><div class="aw"><h1>Products and prices</h1><div class="tabs"><button class="tab" data-a="tab" data-t="ice-creams">Ice creams</button><button class="tab" data-a="tab" data-t="frozen-foods">Frozen foods</button></div><div class="bar"><input type="search" id="aq" placeholder="Search products" value="'+esc(A.q)+'"></div><div id="alist"></div></div>';admList()}
-function admList(){document.querySelectorAll('#adm .tab').forEach(t=>t.classList.toggle('on',t.dataset.t===A.tab));
- const base=A.tab==='ice-creams'?baseIce:baseFF,q=A.q.toLowerCase();
- $('#alist').innerHTML=merged(base,A.tab,true).map(g=>{const it=g.items.filter(p=>!q||p.name.toLowerCase().includes(q));if(q&&!it.length)return'';
-  return`<h3>${esc(g.name)}<button class="btn" data-a="add" data-g="${g.id}">+ Add item</button></h3>`+(it.length?it.map(p=>{const L=String(p.price||'').split('\n').filter(Boolean);return`<div class="row${p.hidden?' off':''}"><img src="${p.img}" alt=""><div class="t"><b>${esc(p.name)}${p.base?'':'<i class="badge">New</i>'}${p.hidden?'<i class="badge">Removed</i>':''}</b><span>${L.length?esc(L[0])+(L.length>1?' · +'+(L.length-1)+' more line'+(L.length>2?'s':''):''):'No price shown'}</span></div>${p.hidden?`<button class="sm" data-a="restore" data-k="${esc(p.key)}">Restore</button>`:`<button class="sm" data-a="edit" data-k="${esc(p.key)}">Edit</button><button class="sm red" data-a="remove" data-k="${esc(p.key)}">Remove</button>`}</div>`}).join(''):'<p class="hint">No items in this group.</p>')}).join('')}
-function findItem(k){for(const base of [baseIce,baseFF])for(const g of merged(base,base===baseIce?'ice-creams':'frozen-foods',true)){const p=g.items.find(x=>x.key===k);if(p)return{p,g,page:base===baseIce?'ice-creams':'frozen-foods'}}}
-function admModal(k,gid){const ex=k?findItem(k):null,page=ex?ex.page:A.tab,base=page==='ice-creams'?baseIce:baseFF,p=ex?ex.p:{name:'',price:'',sub:'',img:IMG.logo,base:false},cur=ex?ex.g.id:gid;
+ if(!pageDefs().some(p=>p.key===A.tab))A.tab='ice-creams';
+ b.innerHTML='<div class="ah"><b>IceBurg manager</b><a href="index.html">View site</a><button data-a="logout">Log out</button></div><div class="aw"><h1>Products and prices</h1><div class="tabs">'+pageDefs().map(p=>'<button class="tab" data-a="tab" data-t="'+esc(p.key)+'">'+esc(p.name)+'</button>').join('')+'<button class="tab add" data-a="newpage">+ New page</button></div><div class="bar"><input type="search" id="aq" placeholder="Search products" value="'+esc(A.q)+'"></div><div id="alist"></div></div>';admList()}
+function admList(){document.querySelectorAll('#adm .tab[data-t]').forEach(t=>t.classList.toggle('on',t.dataset.t===A.tab));
+ const pd=pageDefs().find(p=>p.key===A.tab),q=A.q.toLowerCase(),gs=merged(groupsFor(A.tab),A.tab,true);
+ let h='<div class="tools"><button class="sm" data-a="newgroup">+ Add section</button>'+(pd.base?'':'<button class="sm" data-a="editsec" data-k="'+esc(pd.key)+'">Edit page</button><button class="sm red" data-a="delsec" data-k="'+esc(pd.key)+'">Delete page</button>')+'</div>';
+ if(!gs.length)h+='<p class="hint">This page has no sections yet. Tap "+ Add section" to create the first one (for example "Dry ice"), then add items to it.</p>';
+ h+=gs.map(g=>{const it=g.items.filter(p=>!q||p.name.toLowerCase().includes(q));if(q&&!it.length)return'';
+  return`<h3>${esc(g.name)}${g.custom?`<button class="sm" data-a="editsec" data-k="${esc(g.id)}">Edit</button><button class="sm red" data-a="delsec" data-k="${esc(g.id)}">Delete</button>`:''}<button class="btn" data-a="add" data-g="${esc(g.id)}">+ Add item</button></h3>`+(it.length?it.map(p=>{const L=String(p.price||'').split('\n').filter(Boolean);return`<div class="row${p.hidden?' off':''}"><img src="${p.img}" alt=""><div class="t"><b>${esc(p.name)}${p.base?'':'<i class="badge">New</i>'}${p.hidden?'<i class="badge">Removed</i>':''}</b><span>${L.length?esc(L[0])+(L.length>1?' · +'+(L.length-1)+' more line'+(L.length>2?'s':''):''):'No price shown'}</span></div>${p.hidden?`<button class="sm" data-a="restore" data-k="${esc(p.key)}">Restore</button>`:`<button class="sm" data-a="edit" data-k="${esc(p.key)}">Edit</button><button class="sm red" data-a="remove" data-k="${esc(p.key)}">Remove</button>`}</div>`}).join(''):'<p class="hint">No items in this section yet.</p>')}).join('');
+ $('#alist').innerHTML=h}
+function findItem(k){for(const pd of pageDefs())for(const g of merged(groupsFor(pd.key),pd.key,true)){const p=g.items.find(x=>x.key===k);if(p)return{p,g,page:pd.key}}}
+function slug(n){return n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'page'}
+function admModal(k,gid){const ex=k?findItem(k):null,page=ex?ex.page:A.tab,base=groupsFor(page),p=ex?ex.p:{name:'',price:'',sub:'',img:IMG.logo,base:false},cur=ex?ex.g.id:gid;
  const shared=ex&&p.base&&p.cls?baseIce.flatMap(g=>g.items).filter(i=>i.cls===p.cls&&i.key!==k&&!(CAT.rows[i.key]||{}).hidden):[];
  let newImg=null;const m=document.createElement('div');m.className='modal';
- m.innerHTML=`<form class="card2"><h2>${ex?'Edit item':'Add item'}</h2><label for="mn">Product name</label><input type="text" id="mn" required value="${esc(p.name)}"><label for="mg">Group</label><select id="mg" ${ex&&p.base?'disabled':''}>${base.map(g=>`<option value="${g.id}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('')}</select>${page==='frozen-foods'?`<label for="ms">Flavour and size <small>(optional, e.g. Original Flavour · 1kg)</small></label><input type="text" id="ms" value="${esc(p.sub)}">`:''}<label for="mp">Price <small>(first line is the big price, extra lines show smaller)</small></label><textarea id="mp" placeholder="R2.70 each&#10;Box of 30 · R81">${esc(p.price)}</textarea><div class="hint">Leave empty to show no price.</div><label>Picture</label><div class="prev"><img id="mi" src="${p.img}" alt=""><input type="file" id="mf" accept="image/*"></div>${shared.length?`<label class="chk"><input type="checkbox" id="msh" checked><span>Also change the price of the ${shared.length} other item${shared.length>1?'s':''} that share this price</span></label>`:''}<div class="err" id="me"></div><div class="acts"><button type="button" class="sm" data-a="mcancel">Cancel</button><button class="btn" type="submit">Save</button></div></form>`;
+ m.innerHTML=`<form class="card2"><h2>${ex?'Edit item':'Add item'}</h2><label for="mn">Product name</label><input type="text" id="mn" required value="${esc(p.name)}"><label for="mg">Section</label><select id="mg" ${ex&&p.base?'disabled':''}>${base.map(g=>`<option value="${esc(g.id)}" ${g.id===cur?'selected':''}>${esc(g.name)}</option>`).join('')}</select><label for="ms">Flavour and size <small>(optional, e.g. Original Flavour · 1kg)</small></label><input type="text" id="ms" value="${esc(p.sub)}"><label for="mp">Price <small>(first line is the big price, extra lines show smaller)</small></label><textarea id="mp" placeholder="R2.70 each&#10;Box of 30 · R81">${esc(p.price)}</textarea><div class="hint">Leave empty to show no price.</div><label>Picture</label><div class="prev"><img id="mi" src="${p.img}" alt=""><input type="file" id="mf" accept="image/*"></div>${shared.length?`<label class="chk"><input type="checkbox" id="msh" checked><span>Also change the price of the ${shared.length} other item${shared.length>1?'s':''} that share this price</span></label>`:''}<div class="err" id="me"></div><div class="acts"><button type="button" class="sm" data-a="mcancel">Cancel</button><button class="btn" type="submit">Save</button></div></form>`;
  admEl.appendChild(m);
  m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.a==='mcancel')m.remove()});
  m.querySelector('#mf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{newImg=await resizeImg(f);m.querySelector('#mi').src=newImg;m.querySelector('#me').textContent=''}catch(x){m.querySelector('#me').textContent=x.message}};
  m.querySelector('form').onsubmit=async e=>{e.preventDefault();const bt=e.target.querySelector('.btn'),er=m.querySelector('#me');bt.disabled=true;er.textContent='';
-  try{const name=m.querySelector('#mn').value.trim(),price=m.querySelector('#mp').value.trim(),sub=page==='frozen-foods'?m.querySelector('#ms').value.trim():null,grp=m.querySelector('#mg').value;
+  try{const name=m.querySelector('#mn').value.trim(),price=m.querySelector('#mp').value.trim(),sub=m.querySelector('#ms').value.trim(),grp=m.querySelector('#mg').value;
    const key=k||'new-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
    const patch={page,grp,name,price,sub};if(newImg)patch.image=newImg;if(!ex)patch.is_new=true;
    const rows=[fullRow(key,patch)];
    const sh=m.querySelector('#msh');if(sh&&sh.checked)shared.forEach(i=>{const g=baseIce.find(g=>g.items.some(x=>x.key===i.key));rows.push(fullRow(i.key,{page:'ice-creams',grp:g.id,price}))});
    await upsert(rows);m.remove();admList()}catch(x){er.textContent=x.message;bt.disabled=false}}}
+function secModal(kind,key){const ex=key?CAT.secs[key]:null,isP=kind==='page',m=document.createElement('div');m.className='modal';
+ m.innerHTML=`<form class="card2"><h2>${ex?'Edit':'New'} ${isP?'page':'section'}</h2><label for="sn">${isP?'Page name':'Section name'} <small>(${isP?'e.g. Dry ice':'e.g. Ice lollies'})</small></label><input type="text" id="sn" required value="${esc(ex?ex.name:'')}"><label for="sd">${isP?'Short introduction':'Short description'} <small>(optional)</small></label><textarea id="sd" style="min-height:70px">${esc(ex?ex.descr||'':'')}</textarea>${!isP&&!ex?'<div class="hint">The new section is added to the "'+esc(pageDefs().find(p=>p.key===A.tab).name)+'" page.</div>':''}${isP&&!ex?'<div class="hint">A new page also appears in the website menu once it has at least one item.</div>':''}<div class="err" id="se"></div><div class="acts"><button type="button" class="sm" data-a="mcancel">Cancel</button><button class="btn" type="submit">Save</button></div></form>`;
+ admEl.appendChild(m);m.addEventListener('click',e=>{if(e.target===m||e.target.dataset.a==='mcancel')m.remove()});
+ m.querySelector('form').onsubmit=async e=>{e.preventDefault();const bt=e.target.querySelector('.btn'),er=m.querySelector('#se');bt.disabled=true;er.textContent='';
+  try{const name=m.querySelector('#sn').value.trim(),descr=m.querySelector('#sd').value.trim();let k=key;
+   if(!k){if(isP){let b=slug(name),n=b,i=2;const used=()=>RESERVED.includes(n)||CAT.secs[n];while(used())n=b+'-'+i++;k=n}else k='cg-'+Date.now().toString(36)+Math.random().toString(36).slice(2,4)}
+   await upsertSec({key:k,kind,page:isP?k:(ex?ex.page:A.tab),name,descr});m.remove();if(isP&&!ex)A.tab=k;admRender()}catch(x){er.textContent=x.message;bt.disabled=false}}}
 async function admClick(e){const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,k=t.dataset.k;
  try{if(a==='tab'){A.tab=t.dataset.t;A.q='';admRender()}
  else if(a==='logout'){setAuth(null);admRender()}
  else if(a==='add')admModal(null,t.dataset.g)
  else if(a==='edit')admModal(k)
+ else if(a==='newpage')secModal('page')
+ else if(a==='newgroup')secModal('group')
+ else if(a==='editsec')secModal(CAT.secs[k].kind,k)
+ else if(a==='delsec'){const s=CAT.secs[k],n=Object.values(CAT.rows).filter(x=>x.is_new&&(s.kind==='page'?x.page===k:x.grp===k)).length;
+  if(!confirm('Delete the '+(s.kind==='page'?'page':'section')+' "'+s.name+'"'+(n?' and its '+n+' item'+(n>1?'s':''):'')+' from the website? This cannot be undone.'))return;
+  await delSec(k);if(s.kind==='page')A.tab='ice-creams';admRender()}
  else if(a==='remove'){const f=findItem(k);if(!confirm('Remove "'+f.p.name+'" from the website?'+(f.p.base?' You can restore it later.':''))) return;
   if(f.p.base){const g=f.g;await upsert([fullRow(k,{page:f.page,grp:g.id,hidden:true})])}else await delRow(k);admList()}
  else if(a==='restore'){const f=findItem(k);await upsert([fullRow(k,{page:f.page,grp:f.g.id,hidden:false})]);admList()}
  }catch(x){alert(x.message)}}
 
+
 function route(){}
+catBoot();
 openAdmin();
 </script></body></html>
