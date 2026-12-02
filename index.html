@@ -285,7 +285,7 @@ nav ul{display:none}
 </div></section>
 <section class="spot" style="--mp:92% 100%"><img data-src="spot-bold" alt="Hot and spicy chicken strips pack under a spotlight"><div class="q"><h2>Bold flavour.</h2></div></section>
 </main>
-<footer><img data-src="logo" alt=""><p>IceBurg Boksburg &bull; ice cream, cakes &amp; frozen foods</p><p>Shop 5, V Max Square, Beyers Park, Boksburg &bull; <a href="tel:0844232874">084 423 2874</a></p><p class="fine">Pictures are for illustration and may differ from actual product. &bull; <a href="#admin" style="opacity:.55">Manager login</a></p></footer>
+<footer><img data-src="logo" alt=""><p>IceBurg Boksburg &bull; ice cream, cakes &amp; frozen foods</p><p>Shop 5, V Max Square, Beyers Park, Boksburg &bull; <a href="tel:0844232874">084 423 2874</a></p><p class="fine">Pictures are for illustration and may differ from actual product.</p></footer>
 </div>
 <div id="scrim"></div>
 <aside id="drawer" aria-label="Menu" aria-hidden="true"><div class="dh"><button id="dclose" aria-label="Close menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
@@ -323,7 +323,7 @@ $('#chips').innerHTML=['All',...G.map(g=>g[1])].map((n,i)=>`<button class="chip$
 $('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));const i=+b.dataset.i;document.querySelectorAll('#v-ice-creams .group').forEach((el,k)=>el.hidden=i>=0&&k!==i);};
 
 /* ===== live catalogue + manager dashboard ===== */
-const SB_URL='',SB_KEY='';   // Supabase project URL and anon key (see supabase-setup.md)
+const SB_URL='https://gonapwsoqmsihgzobcoj.supabase.co',SB_KEY='sb_publishable_p_oI8jiFJWCauI2oquKEZg_labGt7UP';   // Supabase project URL and anon key (see supabase-setup.md)
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CAT={rows:{}};
 const priceHTML=t=>{const L=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);return L.length?'<div class="pr">'+esc(L[0])+L.slice(1).map(x=>'<small'+(/^mixed/i.test(x)?' class="mx"':'')+'>'+esc(x)+'</small>').join('')+'</div>':''};
@@ -346,7 +346,7 @@ const AK='ib-auth';
 const auth=()=>{try{return JSON.parse(localStorage.getItem(AK))}catch(e){return null}};
 const setAuth=a=>{try{a?localStorage.setItem(AK,JSON.stringify(a)):localStorage.removeItem(AK)}catch(e){}};
 async function refreshTok(){const a=auth();if(!a||!a.refresh_token)return false;try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:a.refresh_token})});if(!r.ok){setAuth(null);return false}const j=await r.json();setAuth({access_token:j.access_token,refresh_token:j.refresh_token,email:a.email});return true}catch(e){return false}}
-async function sbf(path,o={},retry=true){const a=auth();const h={apikey:SB_KEY,'Content-Type':'application/json',Authorization:'Bearer '+(a?a.access_token:SB_KEY),...(o.headers||{})};const r=await fetch(SB_URL+path,{...o,headers:h});if(r.status===401&&a&&retry&&await refreshTok())return sbf(path,o,false);return r}
+async function sbf(path,o={},retry=true){const a=auth();const h={apikey:SB_KEY,'Content-Type':'application/json',...(a?{Authorization:'Bearer '+a.access_token}:{}),...(o.headers||{})};const r=await fetch(SB_URL+path,{...o,headers:h});if(r.status===401&&a&&retry&&await refreshTok())return sbf(path,o,false);return r}
 async function doLogin(email,pw){const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password:pw})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(r.status===400?'Wrong email or password.':(j.error_description||j.msg||'Could not log in.'));setAuth({access_token:j.access_token,refresh_token:j.refresh_token,email})}
 const cacheRows=()=>{try{localStorage.setItem('ib-cat',JSON.stringify(Object.values(CAT.rows)))}catch(e){}};
 async function loadRows(){if(!SB_URL)return;try{const r=await sbf('/rest/v1/items?select=*&order=created_at.asc');if(!r.ok)return;const a=await r.json();CAT.rows={};a.forEach(x=>CAT.rows[x.key]=x);cacheRows();renderCat();if(admOpen)admRender()}catch(e){}}
@@ -442,8 +442,7 @@ dr.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)r
 function route(){
  let h=decodeURIComponent(location.hash.slice(1))||'home',a=null,sub=null;
  if(h.includes('/'))[h,sub]=h.split('/');
- if(h==='admin'){openAdmin();return}closeAdmin();
- if(!VW.includes(h)){a=h;h='home'}
+  if(!VW.includes(h)){a=h;h='home'}
  VW.forEach(v=>$('#v-'+v).classList.toggle('on',v===h));
  document.querySelectorAll('nav ul a[data-v],#drawer a[data-v]').forEach(l=>l.classList.toggle('on',l.dataset.v===h));
  document.title=T[h];
