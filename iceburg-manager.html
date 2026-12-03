@@ -15,7 +15,7 @@
 --foot:#120904;--foot-ink:#BCA88A;--hero-ink:#F7E4B8;--hero-glow:rgba(20,8,2,.75);--maroon:#6b0c3c;--tag:#2B3F78;--tag-ink:#D7E2FF;
 --sh:0 1px 1px rgba(0,0,0,.25),0 2px 4px rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.25),0 24px 40px -16px rgba(0,0,0,.5);color-scheme:dark}
 body{margin:0;background:var(--bg)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);color:var(--btn-ink);font:700 16px/1.2 'DM Sans',sans-serif;padding:.8em 1.6em;border-radius:99px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 1px 1px rgba(60,30,10,.18),0 3px 6px rgba(60,30,10,.12),0 12px 20px -10px rgba(60,30,10,.3);transition:transform .2s,box-shadow .2s}</style></head><body>
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);color:var(--btn-ink);font:700 16px/1.2 'DM Sans',sans-serif;padding:.8em 1.6em;border-radius:10px;text-decoration:none;border:0;cursor:pointer;box-shadow:0 1px 1px rgba(60,30,10,.18),0 3px 6px rgba(60,30,10,.12),0 12px 20px -10px rgba(60,30,10,.3);transition:transform .2s,box-shadow .2s}.btn{transition:transform .14s ease,box-shadow .2s}.btn:active{transform:scale(.97)}</style></head><body>
 <script>
 const $=s=>document.querySelector(s);
 if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark';
@@ -85,9 +85,9 @@ function renderCat(){
  if(!document.getElementById('groups'))return;
  const on=document.querySelector('.chip.on'),pi=on?+on.dataset.i:-1;
  const gi=merged(groupsFor('ice-creams'),'ice-creams').filter(g=>g.items.length);
- $('#groups').innerHTML=gi.map(g=>groupHTML(g,false)).join('');
- $('#chips').innerHTML=['All',...gi.map(g=>g.name)].map((n,i)=>`<button class="chip${i?'':' on'}" data-i="${i-1}">${esc(n)}</button>`).join('');
- if(pi>=0&&pi<gi.length){const c=document.querySelector('.chip[data-i="'+pi+'"]');if(c)c.click()}
+ $('#groups').innerHTML='<div class="track">'+gi.map(g=>groupHTML(g,false)).join('')+'</div>';
+ $('#chips').innerHTML=gi.map((g,i)=>`<button class="chip${i?'':' on'}" data-i="${i}">${esc(g.name)}</button>`).join('');
+ afterRender(gi.length);
  const fg=merged(groupsFor('frozen-foods'),'frozen-foods'),fv=$('#v-frozen-foods');
  fv.querySelectorAll('.group.dyn').forEach(e=>e.remove());
  fg.forEach((g,i)=>{if(i<baseFF.length)baseFF[i].el.querySelector('.grid').innerHTML=g.items.map(p=>cardHTML(p,g,true)).join('');else if(g.items.length){const t=document.createElement('div');t.innerHTML=groupHTML(g,true);fv.querySelector('.wrap').insertBefore(t.firstChild,fv.querySelector('.note'))}});
@@ -109,7 +109,7 @@ const COLS=['key','page','grp','name','price','sub','image','hidden','is_new'];
 function fullRow(k,patch){const r={key:k,page:null,grp:null,name:null,price:null,sub:null,image:null,hidden:false,is_new:false,...(CAT.rows[k]||{}),...patch};const o={};COLS.forEach(c=>o[c]=r[c]);if('oos' in r)o.oos=!!r.oos;return o}
 async function upsert(rows){const r=await sbf('/rest/v1/items?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(rows)});if(!r.ok){let m='Could not save. Try again.';try{m=(await r.json()).message||m}catch(e){}throw new Error(/oos/.test(m)?'The out-of-stock option needs one more SQL step in Supabase (see supabase-stock.sql).':r.status===401||r.status===403?'Your session has expired. Please log in again.':m)}(await r.json()).forEach(x=>CAT.rows[x.key]=x);cacheRows();renderCat()}
 async function delRow(k){const r=await sbf('/rest/v1/items?key=eq.'+encodeURIComponent(k),{method:'DELETE'});if(!r.ok)throw new Error('Could not remove. Try again.');delete CAT.rows[k];cacheRows();renderCat()}
-function catBoot(){try{JSON.parse(localStorage.getItem('ib-cat')||'[]').forEach(x=>CAT.rows[x.key]=x);JSON.parse(localStorage.getItem('ib-secs')||'[]').forEach(x=>CAT.secs[x.key]=x);if(Object.keys(CAT.rows).length||Object.keys(CAT.secs).length)renderCat()}catch(e){}loadRows()}
+function catBoot(){try{JSON.parse(localStorage.getItem('ib-cat')||'[]').forEach(x=>CAT.rows[x.key]=x);JSON.parse(localStorage.getItem('ib-secs')||'[]').forEach(x=>CAT.secs[x.key]=x);}catch(e){}renderCat();loadRows()}
 /* ---- image resize ---- */
 async function upsertSec(row){const r=await sbf('/rest/v1/sections?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify([row])});if(!r.ok){let m='Could not save. Try again.';try{m=(await r.json()).message||m}catch(e){}throw new Error(r.status===404||/sections/.test(m)?'The sections table is missing. Run the new SQL step in Supabase first.':r.status===401||r.status===403?'Your session has expired. Please log in again.':m)}const a=await r.json();CAT.secs[a[0].key]=a[0];cacheSecs();renderCat()}
 async function delSec(key){const s=CAT.secs[key],q=s.kind==='page'?'page':'grp',e=encodeURIComponent(key);
@@ -124,7 +124,7 @@ let admOpen=false,A={tab:'ice-creams',q:''},admEl=null;
 const admCSS=`#adm{position:fixed;inset:0;z-index:200;background:var(--bg);color:var(--ink);overflow:auto;font-family:'DM Sans',sans-serif}
 #adm *{box-sizing:border-box}
 #adm .ah{position:sticky;top:0;z-index:2;background:var(--nav);color:var(--nav-ink);display:flex;align-items:center;gap:12px;padding:0 20px;height:64px}
-#adm .ah b{font:500 20px 'Fredoka',sans-serif;flex:1}#adm .ah a,#adm .ah button{color:var(--nav-ink);background:none;border:1px solid rgba(245,227,184,.3);border-radius:99px;padding:8px 16px;font:500 14px 'DM Sans';cursor:pointer;text-decoration:none}
+#adm .ah b{font:500 20px 'Fredoka',sans-serif;flex:1}#adm .ah a,#adm .ah button{color:var(--nav-ink);background:none;border:1px solid rgba(245,227,184,.3);border-radius:10px;padding:8px 16px;font:500 14px 'DM Sans';cursor:pointer;text-decoration:none}
 #adm .aw{max-width:960px;margin:0 auto;padding:24px 20px 80px}
 #adm .login{max-width:380px;margin:12vh auto;background:var(--surface);padding:32px;border-radius:22px;box-shadow:var(--sh)}
 #adm h1{font:500 28px 'Fredoka',sans-serif;color:var(--head);margin:0 0 6px}#adm .login p{color:var(--muted);margin:0 0 20px}
@@ -132,15 +132,15 @@ const admCSS=`#adm{position:fixed;inset:0;z-index:200;background:var(--bg);color
 #adm input[type=text],#adm input[type=email],#adm input[type=password],#adm input[type=search],#adm select,#adm textarea{width:100%;font:16px 'DM Sans';padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 #adm textarea{min-height:96px;resize:vertical}
 #adm .err{color:#c0392b;font-weight:700;margin-top:12px;min-height:20px;font-size:14px}
-#adm .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}#adm .tab{padding:10px 18px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px 'DM Sans';cursor:pointer}#adm .tab.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+#adm .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}#adm .tab{padding:10px 18px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px 'DM Sans';cursor:pointer}#adm .tab.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
 #adm .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}#adm .bar input{flex:1;min-width:180px}
 #adm h3{font:500 20px 'Fredoka',sans-serif;color:var(--head);margin:28px 0 10px;display:flex;align-items:center;gap:10px}#adm h3 .btn{margin-left:auto;padding:.5em 1.1em;font-size:14px}
 #adm .row{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:16px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(60,30,10,.08)}
 #adm .row.off{opacity:.55}
 #adm .row img{width:52px;height:52px;object-fit:contain;border-radius:10px;background:var(--well1);padding:4px;flex:none}
 #adm .row .t{flex:1;min-width:0}#adm .row .t b{display:block;font-weight:700}#adm .row .t span{color:var(--muted);font-size:14px}
-#adm .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--tag);color:var(--tag-ink);margin-left:6px;vertical-align:middle}
-#adm .sm{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:8px 14px;font:700 13px 'DM Sans';cursor:pointer}#adm .sm.red{color:#c0392b}
+#adm .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--tag);color:var(--tag-ink);margin-left:6px;vertical-align:middle}
+#adm .sm{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:10px;padding:8px 14px;font:700 13px 'DM Sans';cursor:pointer}#adm .sm.red{color:#c0392b}
 #adm .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 14px;z-index:5}
 #adm .card2{background:var(--surface);border-radius:22px;padding:26px;max-width:480px;width:100%;margin:auto}
 #adm .card2 h2{font:500 24px 'Fredoka',sans-serif;color:var(--head);margin:0 0 4px}
@@ -148,7 +148,7 @@ const admCSS=`#adm{position:fixed;inset:0;z-index:200;background:var(--bg);color
 #adm .acts{display:flex;gap:10px;margin-top:22px;justify-content:flex-end}
 #adm .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}#adm .chk input{margin-top:4px}
 #adm .hint{color:var(--muted);font-size:13px;margin-top:6px}
-#adm .tab.add{border-style:dashed}#adm .tools{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 4px}#adm h3 .sm{padding:6px 12px}#adm h3 .sm+.btn{margin-left:0}
+#adm button,#adm a{transition:transform .14s ease}#adm button:active,#adm .ah a:active{transform:scale(.97)}#adm .tab.add{border-style:dashed}#adm .tools{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 4px}#adm h3 .sm{padding:6px 12px}#adm h3 .sm+.btn{margin-left:0}
 @media(max-width:560px){#adm .row{flex-wrap:wrap}#adm .row .t{flex-basis:calc(100% - 70px)}}`;
 function openAdmin(){if(!admEl){admEl=document.createElement('div');admEl.id='adm';const s=document.createElement('style');s.textContent=admCSS;admEl.appendChild(s);const m=document.createElement('div');m.id='admbody';admEl.appendChild(m);document.body.appendChild(admEl);admEl.addEventListener('click',admClick);admEl.addEventListener('input',e=>{if(e.target.id==='aq'){A.q=e.target.value;admList()}})}
  admOpen=true;admEl.hidden=false;document.body.style.overflow='hidden';document.title='Manager | IceBurg';admRender()}
