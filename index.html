@@ -326,7 +326,7 @@ footer a{color:inherit}
 @keyframes ilPop{from{opacity:0;transform:scale(.55) rotate(-8deg)}to{opacity:1;transform:none}}
 /* dark mode: Navy Mirage palette (#141E30 / #35577D, bg #243B57) */
 [data-theme=dark]{--bg:#243B57;--surface:#2B4666;--ink:#E8EFF8;--head:#F4F8FD;--muted:#A3B6CE;--line:#3B5A80;
---well1:#35577D;--well2:#2D4A6D;--btn2:#35577D;--btn2-ink:#F4F8FD;
+--well1:#D0E6FD;--well2:#C2D9F4;--btn2:#35577D;--btn2-ink:#F4F8FD;
 --nav:#141E30;--nav-ink:#E8EFF8;--ph:#1E3350;--strip:#35577D;--strip-ink:#F4F8FD;
 --visit:#141E30;--visit-ink:#E8EFF8;--visit-panel:rgba(255,255,255,.06);--visit-line:rgba(255,255,255,.16);--visit-muted:#A3B6CE;
 --foot:#141E30;--foot-ink:#B9C8DC;--hero-ink:#F4F8FD;--hero-glow:rgba(20,30,48,.75);--tag:#35577D;--tag-ink:#E8EFF8;
@@ -361,6 +361,20 @@ html[data-theme=dark] #zm .zf{background:rgba(20,30,48,.5);border-color:rgba(255
 [data-theme=dark] .locbar .chg,[data-theme=dark] .locbar .chg span{color:#F4F8FD}[data-theme=dark] .locbar .chg .ca::after{background:#F4F8FD}
 @media (prefers-reduced-motion:reduce){.locbar .chg,.locbar .chg span,.locbar .chg .ca{transition:none}}
 @media (max-width:640px){.locbar{flex-wrap:wrap;row-gap:12px}.locbar .chg{margin-left:0;flex-basis:auto}}
+
+/* white product backgrounds disappear */
+.card .im img,#zm .zi img{mix-blend-mode:multiply}
+
+/* liquid glass buttons (get directions / whatsapp) */
+.glb,.panel .btn.alt.glb{position:relative;display:inline-flex;align-items:center;gap:12px;padding:.62em 1.4em .62em .7em;border-radius:14px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.18) 55%,rgba(255,255,255,.34));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);color:#3A1B0D;font:700 16px/1.2 'DM Sans',sans-serif;text-decoration:none;overflow:hidden;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(120,80,40,.1),0 8px 20px -10px rgba(60,30,10,.35);margin:10px 0 6px}
+.glb img{width:34px;height:34px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px rgba(60,30,10,.25))}
+.glb span{white-space:nowrap}
+.glb::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);transition:left .7s ease;pointer-events:none}
+.glb:hover::after{left:120%}
+.glb:hover{transform:translateY(-2px)}
+.glb:active{transform:scale(.97)}
+[data-theme=dark] .glb,[data-theme=dark] .panel .btn.alt.glb{border-color:rgba(208,230,253,.3);background:linear-gradient(160deg,rgba(208,230,253,.22),rgba(208,230,253,.05) 55%,rgba(208,230,253,.12));color:#F4F8FD;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -1.5px 0 rgba(255,255,255,.06),0 8px 20px -10px rgba(0,0,0,.6)}
+[data-theme=dark] .glb::after{background:linear-gradient(100deg,transparent,rgba(208,230,253,.3),transparent)}
 </style>
 </head>
 <body>
@@ -399,7 +413,7 @@ html[data-theme=dark] #zm .zf{background:rgba(20,30,48,.5);border-color:rgba(255
 <div class="panel"><h3>Find us</h3>
 <p data-bi="addr"></p>
 <iframe class="map" data-bi="map" title="Map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-<p style="margin:16px 0 20px"><a class="btn alt" data-bi="dir" href="https://www.google.com/maps/search/?api=1&query=IceBurg" target="_blank" rel="noopener">Get directions</a></p>
+<p style="margin:16px 0 20px"><a class="btn alt glb" data-bi="dir" href="https://www.google.com/maps/search/?api=1&query=IceBurg" target="_blank" rel="noopener"><img data-src="logo" alt=""><span>Get directions</span></a></p>
 <div class="contact">
 <a data-contact href="https://wa.me/" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.9A8 8 0 1 1 21 12z"/></svg><span><small>Phone / WhatsApp</small><u data-ph style="text-decoration:none"></u></span></a>
 <a data-em href="mailto:"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><small>Email</small><u data-emt style="text-decoration:none"></u></span></a>
@@ -597,7 +611,7 @@ function renderHours(){const ul=document.getElementById('hours'),nt=document.get
   else if(x.kind==='hol'&&x.h)m.push(`${w} is ${esc(x.hol)}. We are open ${t12(x.h.o)} – ${t12(x.h.c)}.`);
   else if(x.kind==='hol')m.push(`${w} is ${esc(x.hol)}. We are closed.`)});
   nt.innerHTML=m.map(z=>'<p>'+z+'</p>').join('')}
- const w=waHref();if(!o&&w)ow.innerHTML='<a class="wa-link" href="'+w+'" target="_blank" rel="noopener">Message us on WhatsApp</a>'}
+ const w=waHref();if(!o&&w)ow.innerHTML='<a class="wa-link glb" href="'+w+'" target="_blank" rel="noopener"><img src="'+IMG.logo+'" alt=""><span>Message us on WhatsApp</span></a>'}
 function fixInfo(){const B=BI;if(!B)return;const $$=s=>document.querySelectorAll(s),nm='IceBurg '+B.name,w=waHref();
  const q=B.maps_q||(B.name+' '+B.sub).trim();
  $$('[data-wa]').forEach(a=>{const h=waHref(a.dataset.wat);a.classList.toggle('nox',!h);if(h)a.href=h;else a.removeAttribute('href')});
@@ -1088,6 +1102,7 @@ z.addEventListener('click',e=>{if(!e.target.closest('.zi')&&!e.target.closest('.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&z.classList.contains('on'))close()});
 addEventListener('hashchange',()=>{if(z.classList.contains('on'))close()});
 })();
+
 </script>
 </body>
 </html>
