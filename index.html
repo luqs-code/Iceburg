@@ -366,7 +366,7 @@ html[data-theme=dark] #zm .zf{background:rgba(20,30,48,.5);border-color:rgba(255
 .card .im img,#zm .zi img{mix-blend-mode:multiply}
 
 /* liquid glass buttons (get directions / whatsapp) */
-.glb,.panel .btn.alt.glb{position:relative;display:inline-flex;align-items:center;gap:12px;padding:.62em 1.4em .62em .7em;border-radius:14px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.18) 55%,rgba(255,255,255,.34));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);color:#3A1B0D;font:700 16px/1.2 'DM Sans',sans-serif;text-decoration:none;overflow:hidden;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(120,80,40,.1),0 8px 20px -10px rgba(60,30,10,.35);margin:10px 0 6px}
+.glb,.panel .btn.alt.glb{position:relative;display:inline-flex;align-items:center;gap:12px;padding:.62em 3em .62em .7em;border-radius:14px;border:1px solid rgba(255,255,255,.75);background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.18) 55%,rgba(255,255,255,.34));-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);color:#3A1B0D;font:700 16px/1.2 'DM Sans',sans-serif;text-decoration:none;overflow:hidden;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(120,80,40,.1),0 8px 20px -10px rgba(60,30,10,.35);margin:10px 0 6px}
 .glb img{width:34px;height:34px;object-fit:contain;flex:none;filter:drop-shadow(0 2px 3px rgba(60,30,10,.25))}
 .glb span{white-space:nowrap}
 .glb::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);transition:left .7s ease;pointer-events:none}
@@ -375,6 +375,13 @@ html[data-theme=dark] #zm .zf{background:rgba(20,30,48,.5);border-color:rgba(255
 .glb:active{transform:scale(.97)}
 [data-theme=dark] .glb,[data-theme=dark] .panel .btn.alt.glb{border-color:rgba(208,230,253,.3);background:linear-gradient(160deg,rgba(208,230,253,.22),rgba(208,230,253,.05) 55%,rgba(208,230,253,.12));color:#F4F8FD;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -1.5px 0 rgba(255,255,255,.06),0 8px 20px -10px rgba(0,0,0,.6)}
 [data-theme=dark] .glb::after{background:linear-gradient(100deg,transparent,rgba(208,230,253,.3),transparent)}
+/* glass button: logo slides out left, arrow slides in from right */
+.glb img{transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s ease}
+.glb span{transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.glb::before{content:"";position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h16M14 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;opacity:0;transform:translateX(26px);transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s ease;pointer-events:none}
+.glb:hover img,.glb:active img,.glb:focus-visible img{transform:translateX(-26px);opacity:0}
+.glb:hover span,.glb:active span,.glb:focus-visible span{transform:translateX(-46px)}
+.glb:hover::before,.glb:active::before,.glb:focus-visible::before{opacity:1;transform:none}
 </style>
 </head>
 <body>
