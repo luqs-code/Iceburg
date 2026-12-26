@@ -382,6 +382,13 @@ html[data-theme=dark] #zm .zf{background:rgba(20,30,48,.5);border-color:rgba(255
 .glb:hover img,.glb:active img,.glb:focus-visible img{transform:translateX(-26px);opacity:0}
 .glb:hover span,.glb:active span,.glb:focus-visible span{transform:translateX(-46px)}
 .glb:hover::before,.glb:active::before,.glb:focus-visible::before{opacity:1;transform:none}
+
+/* smoother zoom: no live blur on the moving frame, compositor-only */
+#zm .zf{will-change:transform,opacity;backface-visibility:hidden;transform-origin:50% 50%}
+#zm.mv .zf{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.55)}
+html[data-theme=dark] #zm.mv .zf{background:rgba(40,30,26,.78)}
+#zm .zf{transition:transform .38s cubic-bezier(.2,.9,.25,1.1),background .3s}
+#zm.on{transition:opacity .16s}
 </style>
 </head>
 <body>
@@ -1096,14 +1103,36 @@ const z=document.createElement('div');z.id='zm';z.setAttribute('role','dialog');
 z.innerHTML='<div class="zf"><button class="zx" type="button" aria-label="Close">&times;</button><div class="zi"><img alt=""></div><div class="zc"></div><div class="zp"></div></div>';
 document.body.appendChild(z);
 const zi=z.querySelector('img'),zc=z.querySelector('.zc'),zp=z.querySelector('.zp');let last=null;
-const close=()=>{z.classList.remove('on');document.body.style.overflow=z._o||'';if(last&&last.focus)try{last.focus({preventScroll:true})}catch(e){}};
+const zf=z.querySelector('.zf'),RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fin=()=>{z.classList.remove('on');document.body.style.overflow=z._o||'';if(last&&last.focus)try{last.focus({preventScroll:true})}catch(e){}};
+let src=null;
+const geo=()=>{if(!src||!src.isConnected)return null;const a=src.getBoundingClientRect(),b=zf.getBoundingClientRect();if(!a.width||!b.width)return null;
+ const s0=Math.min(1,Math.max(.12,a.width/b.width));return{s:s0,dx:(a.left+a.width/2)-(b.left+b.width/2),dy:(a.top+a.height/2)-(b.top+b.height/2)}};
+const tf=(g,k,extra)=>'translate('+(g.dx*k)+'px,'+(g.dy*k)+'px) scale('+(g.s+(1-g.s)*(1-k))+') '+(extra||'');
+const close=()=>{if(!z.classList.contains('on')||z._closing)return;const g=RM()?null:geo();
+ if(!g){fin();return}
+ z._closing=true;if(z._anim)z._anim.cancel();z.classList.add('mv');
+ const an=zf.animate([{transform:'none',opacity:1},{transform:tf(g,.55,'skewX(2.5deg) scale(1.04,.95)'),opacity:.9,offset:.55},{transform:tf(g,1),opacity:0}],{duration:340,easing:'cubic-bezier(.5,0,.75,.4)',fill:'forwards'});
+ z.classList.remove('on');z._anim=an;
+ an.onfinish=()=>{z._closing=false;an.cancel();z.classList.remove('mv');fin()}};
 document.addEventListener('click',e=>{
  const cd=e.target.closest&&e.target.closest('.card');if(!cd||z.contains(e.target)||e.target.closest('a,button'))return;
  const im=cd.querySelector('.im')||cd;const img=im.querySelector('img');if(!img||!img.src)return;
  const nm=(im.parentNode.querySelector('b')||{}).textContent||img.alt||'';
  zi.src=img.currentSrc||img.src;zi.alt=nm;zc.textContent=nm;const pe=im.parentNode.querySelector('.pr');zp.innerHTML=pe?pe.innerHTML:'';zp.style.display=pe?'':'none';last=im.closest('.card');
  z._o=document.body.style.overflow;document.body.style.overflow='hidden';
- z.classList.add('on');z.querySelector('.zx').focus({preventScroll:true});
+ src=im.querySelector('img')||im;z.classList.add('mv');z.classList.add('on');z.querySelector('.zx').focus({preventScroll:true});
+ if(!RM()){zf.style.transition='none';zf.style.transform='none';const g=geo();
+  if(g){if(z._anim)z._anim.cancel();z._closing=false;
+   z._anim=zf.animate([
+    {transform:tf(g,1),opacity:.35,offset:0},
+    {transform:tf(g,.5,'skewX(-4deg) rotate(-1.2deg) scale(1.05,.93)'),opacity:1,offset:.38},
+    {transform:tf(g,.12,'skewX(2.6deg) rotate(.6deg) scale(.97,1.04)'),offset:.7},
+    {transform:'scale(1.012,.994) skewX(-.8deg)',offset:.86},
+    {transform:'none',opacity:1,offset:1}],
+    {duration:700,easing:'cubic-bezier(.33,.6,.3,1)'});
+   z._anim.onfinish=()=>{zf.style.transition='';zf.style.transform='';z.classList.remove('mv')}}
+  else{zf.style.transition='';zf.style.transform=''}}
 });
 z.addEventListener('click',e=>{if(!e.target.closest('.zi')&&!e.target.closest('.zc')&&!e.target.closest('.zp'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&z.classList.contains('on'))close()});
